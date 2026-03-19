@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drone RL Dashboard — Real-time Monitoring</title>
+    <meta name="description" content="Real-time monitoring dashboard for autonomous drone reinforcement learning training">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- Plotly for 2D/3D Visualizations -->
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <h1>Autonomous Drone RL Dashboard</h1>
+        <p>Real-time training & system monitoring</p>
+        <div class="header-meta">
+            <span><span class="live-dot"></span> Live</span>
+            <span id="last-updated">Updated just now</span>
+        </div>
+    </header>
+
+    <div class="container">
+
+        <!-- ═══ Control Panel ═══ -->
+        <div class="control-panel" id="control-panel">
+            <div class="control-buttons">
+                <button class="btn btn-accent" id="btn-start" onclick="controlAction('start')">▶ Start Training</button>
+                <button class="btn btn-warning" id="btn-pause" onclick="controlAction('pause')">⏸ Pause</button>
+                <button class="btn btn-accent" id="btn-resume" onclick="controlAction('resume')">⏵ Resume</button>
+                <button class="btn btn-danger" id="btn-stop" onclick="controlAction('stop')">⏹ Stop</button>
+                <button class="btn btn-success" id="btn-save" onclick="controlAction('save')">💾 Save Model</button>
+                <button class="btn btn-accent" id="btn-load" onclick="controlAction('load')">📂 Load Model</button>
+            </div>
+            <div class="refresh-badge">
+                <span class="live-dot"></span>
+                Auto-refresh 3s
+            </div>
+        </div>
+
+        <!-- ═══ Top Row: Training · Drone Status · AI Action ═══ -->
+        <div class="grid-3">
+
+            <!-- Training Monitoring -->
+            <div class="card" id="card-training">
+                <div class="card-title"><span class="icon">📊</span> Training Monitoring</div>
+                <div class="metric">
+                    <span class="metric-label">Episode</span>
+                    <span class="metric-value accent" id="episode">0 / 500</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Current Reward</span>
+                    <span class="metric-value" id="current-reward">0.0000</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Average Reward</span>
+                    <span class="metric-value" id="avg-reward">0.0000</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Collision Count</span>
+                    <span class="metric-value" id="collisions">0</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Success Rate</span>
+                    <span class="metric-value" id="success-rate">0.00%</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Loss</span>
+                    <span class="metric-value" id="loss">0.000000</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Learning Rate</span>
+                    <span class="metric-value accent" id="lr">3e-4</span>
+                </div>
+            </div>
+
+            <!-- Drone Live Status -->
+            <div class="card" id="card-drone">
+                <div class="card-title"><span class="icon">🚁</span> Drone Live Status</div>
+                <div class="sub-heading">Position</div>
+                <div class="metric">
+                    <span class="metric-label">X</span>
+                    <span class="metric-value" id="pos-x">0.00</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Y</span>
+                    <span class="metric-value" id="pos-y">0.00</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Z</span>
+                    <span class="metric-value" id="pos-z">0.00</span>
+                </div>
+                <div class="sub-heading">Flight Data</div>
+                <div class="metric">
+                    <span class="metric-label">Velocity</span>
+                    <span class="metric-value" id="velocity">0.00 m/s</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Yaw</span>
+                    <span class="metric-value" id="yaw">0.00°</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Altitude</span>
+                    <span class="metric-value" id="altitude">0.00 m</span>
+                </div>
+                <div class="sub-heading">Distances</div>
+                <div class="metric">
+                    <span class="metric-label">Target Distance</span>
+                    <span class="metric-value" id="target-dist">0.00 m</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Obstacle Distance</span>
+                    <span class="metric-value" id="obstacle-dist">0.00 m</span>
+                </div>
+            </div>
+
+            <!-- AI Action Output -->
+            <div class="card" id="card-action">
+                <div class="card-title"><span class="icon">🤖</span> AI Action Output</div>
+                <div class="metric">
+                    <span class="metric-label">vx</span>
+                    <span class="metric-value" id="action-vx">0.0000 m/s</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">vy</span>
+                    <span class="metric-value" id="action-vy">0.0000 m/s</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">vz</span>
+                    <span class="metric-value" id="action-vz">0.0000 m/s</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">yaw_rate</span>
+                    <span class="metric-value" id="action-yaw">0.0000 °/s</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ Second Row: Environment Status · Model Info ═══ -->
+        <div class="grid-2">
+
+            <!-- Environment Status -->
+            <div class="card" id="card-environment">
+                <div class="card-title"><span class="icon">🌐</span> Environment Status</div>
+                <div class="status-grid">
+                    <div class="status-item">
+                        <div class="status-dot" id="dot-sim"></div>
+                        <span class="status-label">Simulator</span>
+                        <span class="status-value" id="sim-status">OK</span>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-dot" id="dot-mavsdk"></div>
+                        <span class="status-label">MAVSDK</span>
+                        <span class="status-value" id="mavsdk-status">OK</span>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-dot" id="dot-sensor"></div>
+                        <span class="status-label">Sensor Status</span>
+                        <span class="status-value" id="sensor-status">OK</span>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-dot" id="dot-policy"></div>
+                        <span class="status-label">Policy Loaded</span>
+                        <span class="status-value" id="policy-status">Yes</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Model Information -->
+            <div class="card" id="card-model">
+                <div class="card-title"><span class="icon">💾</span> Model Information</div>
+                <div class="metric">
+                    <span class="metric-label">Checkpoint Name</span>
+                    <span class="metric-value accent" id="checkpoint-name">—</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Last Save Time</span>
+                    <span class="metric-value" id="last-save">—</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Total Steps Trained</span>
+                    <span class="metric-value" id="total-steps">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ Charts ═══ -->
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title"><span class="icon">📈</span> Reward Curve</div>
+                <div class="chart-container">
+                    <canvas id="rewardChart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title"><span class="icon">📉</span> Loss Curve</div>
+                <div class="chart-container">
+                    <canvas id="lossChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 18px;">
+            <div class="card-title"><span class="icon">✅</span> Success Rate Trend</div>
+            <div class="chart-container" style="height: 240px;">
+                <canvas id="successChart"></canvas>
+            </div>
+        </div>
+
+        <!-- ═══ Live Telemetry Strip ═══ -->
+        <div class="grid-4" id="telemetry-strip">
+            <div class="card telemetry-card">
+                <div class="telemetry-label">📍 Position</div>
+                <div class="telemetry-value" id="tel-position">0.00, 0.00, 0.00</div>
+                <div class="telemetry-unit">X, Y, Z (m)</div>
+            </div>
+            <div class="card telemetry-card">
+                <div class="telemetry-label">⬆ Altitude</div>
+                <div class="telemetry-value accent" id="tel-altitude">0.00</div>
+                <div class="telemetry-unit">meters</div>
+            </div>
+            <div class="card telemetry-card">
+                <div class="telemetry-label">💨 Speed</div>
+                <div class="telemetry-value" id="tel-speed">0.00</div>
+                <div class="telemetry-unit">m/s</div>
+            </div>
+            <div class="card telemetry-card">
+                <div class="telemetry-label">🧭 Orientation</div>
+                <div class="telemetry-value" id="tel-orientation">R: 0° P: 0° Y: 0°</div>
+                <div class="telemetry-unit">roll, pitch, yaw</div>
+            </div>
+        </div>
+
+        <!-- ═══ Drone Visualization ═══ -->
+        <div class="grid-2" style="margin-bottom: 18px;">
+            <div class="card">
+                <div class="card-title"><span class="icon">🎯</span> 2D Visualization <span class="card-subtitle">Top-down view</span></div>
+                <div class="visualization-container">
+                    <div id="drone-2d-viz" style="width: 100%; height: 500px;"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="icon">📦</span> 3D Visualization <span class="card-subtitle">Perspective view</span></div>
+                <div class="visualization-container">
+                    <div id="drone-3d-viz" style="width: 100%; height: 500px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ Logs Panel ═══ -->
+        <div class="card" style="margin-bottom: 40px;">
+            <div class="card-title"><span class="icon">📋</span> Logs Panel</div>
+            <div class="logs-container" id="logsPanel">
+                <div class="log-entry">Waiting for logs…</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="/static/drone_2d.js"></script>
+    <script src="/static/drone_3d.js"></script>
+    <script src="/static/dashboard.js"></script>
+</body>
+
+</html>
